@@ -1,6 +1,6 @@
 # Aurum Developer Guide
 
-This guide is for people who want to run, change or extend Aurum. For an overview, start with the [README](README.md).
+This guide is for people who want to run, change, or extend Aurum. For an overview, start with the [README](README.md).
 
 ## Contents
 
@@ -19,18 +19,29 @@ This guide is for people who want to run, change or extend Aurum. For an overvie
 
 The server is the source of truth. The Android app uses stateless `/endpoint` routes. The web panel uses `/api` routes with a session cookie.
 
-A request passes through `routes/web.php`, then middleware, a controller and a service. Keep business rules in `app/Services`, and keep controllers thin.
+A request passes through `routes/web.php`, then middleware, a controller, and a service. Keep business rules in `app/Services`, and keep controllers thin.
 
 ## 2. Local setup
 
 Follow the Quick start in the README. For panel work, run these in two terminals:
 
+**Terminal 1: Laravel server**
+
 ```bash
-cd server && php artisan serve     # http://localhost:8000
-cd web && npm run dev              # http://localhost:5173, proxies /api
+cd server && php artisan serve
 ```
 
-The Android app needs an HTTPS server, because Android blocks plain HTTP by default. Use a test server or an HTTPS tunnel.
+Available at `http://localhost:8000`.
+
+**Terminal 2: Web panel**
+
+```bash
+cd web && npm run dev
+```
+
+Available at `http://localhost:5173`, with `/api` requests proxied to Laravel.
+
+The Android app needs an HTTPS server because Android blocks plain HTTP by default. Use a test server or an HTTPS tunnel.
 
 ## 3. Configuration
 
@@ -40,8 +51,8 @@ Server settings live in `server/.env`.
 |---|---|
 | `APP_KEY` | Set by `php artisan key:generate` |
 | `APP_URL` | Public address of the server |
-| `DB_*` | MySQL connection |
-| `OWNER_USERNAME`, `OWNER_PASSWORD` | First owner account, password of 8+ characters |
+| `DB_*` | MySQL connection settings |
+| `OWNER_USERNAME`, `OWNER_PASSWORD` | First owner account; password must be at least 8 characters |
 | `TRUST_PROXY` | Set to `true` only behind a proxy you control |
 | `FILE_STORAGE_PATH` | Where uploaded APKs and avatars are stored |
 | `CLEARANCE_LOG_DIR` | Where clearance logs are written |
@@ -54,32 +65,47 @@ Send JSON with `Content-Type: application/json`.
 
 ### `POST /endpoint/init`
 
+Request:
+
 ```json
-{ "app_version": "1.0" }
+{
+  "app_version": "1.0"
+}
 ```
 
-Returns app and server details, the latest version and the update link.
+Returns app and server details, the latest version, and the update link.
 
 | Status | Meaning |
 |---|---|
-| 200 | Ready |
-| 400 | Missing or invalid version |
-| 426 | Update required |
-| 503 | Server under maintenance or offline |
+| `200` | Ready |
+| `400` | Missing or invalid version |
+| `426` | Update required |
+| `503` | Server under maintenance or offline |
 
 ### `POST /endpoint/login`
 
-Send either a key or a username and password, plus the device ID.
+Send either a license key or a username and password, together with the device ID.
+
+Username and password:
 
 ```json
-{ "username": "demo", "password": "your-password", "device_id": "abc123" }
+{
+  "username": "demo",
+  "password": "your-password",
+  "device_id": "abc123"
+}
 ```
+
+License key:
 
 ```json
-{ "key": "YOUR-LICENSE-KEY", "device_id": "abc123" }
+{
+  "key": "YOUR-LICENSE-KEY",
+  "device_id": "abc123"
+}
 ```
 
-A successful response has `ok` and a `user` object: `username`, `seller`, `registered_at`, `expires_at`, `days`, `days_remaining` and `devices`.
+A successful response contains `ok` and a `user` object with: `username`, `seller`, `registered_at`, `expires_at`, `days`, `days_remaining`, and `devices`.
 
 | Error code | Meaning |
 |---|---|
@@ -90,20 +116,26 @@ A successful response has `ok` and a `user` object: `username`, `seller`, `regis
 | `expired` | Subscription ended |
 | `device_limit` | No free device slot |
 
-After 8 wrong sign-ins, an IP address is blocked for a time (15-minute window).
+After 8 incorrect sign-in attempts, an IP address is blocked temporarily. The blocking window is 15 minutes.
 
 ### `POST /endpoint/clearance`
 
+Request:
+
 ```json
-{ "device_id": "abc123", "username": "demo", "device_time": "2026-01-01T10:00:00Z" }
+{
+  "device_id": "abc123",
+  "username": "demo",
+  "device_time": "2026-01-01T10:00:00Z"
+}
 ```
 
-Checks that the account is still valid on this device and writes a daily log. The included app does not call it yet.
+Checks that the account is still valid on this device and writes a daily log. The included app does not call this endpoint yet.
 
 ### Other routes
 
-- `GET /endpoint/ping`: handled by `public/endpoint/ping.php` through Apache rewrite rules. It is not a Laravel route, so `php artisan serve` does not provide it.
-- `GET /update/download`: the uploaded APK. This link is public.
+- `GET /endpoint/ping`: Handled by `public/endpoint/ping.php` through Apache rewrite rules. It is not a Laravel route, so `php artisan serve` does not provide it.
+- `GET /update/download`: Serves the uploaded APK. This link is public.
 
 ## 5. Panel API
 
@@ -117,58 +149,61 @@ Checks that the account is still valid on this device and writes a daily log. Th
 | `/api/app-management` | Owner |
 | `/api/update-management` | Owner |
 
-`routes/web.php` has the exact methods and paths.
+`routes/web.php` contains the exact HTTP methods and paths.
 
 ## 6. Accounts and rules
 
 - A new member's subscription starts at the first app login.
-- A new device is bound at login until the device limit is reached.
+- A new device is bound at login, provided the device limit has not been reached.
 - Resellers pay 1 credit per day per device.
-- Deleting a user gives no refund.
+- Deleting a user does not issue a refund.
 - Version numbers are compared part by part, so `1.2` equals `1.2.0`.
 
 The database schema is in `server/database/migrations`.
 
 ## 7. Android app
 
-Source is in `android/app/src/main/kotlin/online/primetriple4/work/`.
+Source code is in `android/app/src/main/kotlin/online/primetriple4/work/`.
 
 | File | Contains |
 |---|---|
-| `MainActivity.kt` | Entry point and splash |
+| `MainActivity.kt` | Entry point and splash screen |
 | `AurumLogin.kt` | Login screen and sign-in calls |
-| `AurumHome.kt` | Home screen, start your features here |
-| `AurumNet.kt` | Server address, requests and downloads |
+| `AurumHome.kt` | Home screen; start your features here |
+| `AurumNet.kt` | Server address, requests, and downloads |
 | `AurumUpdate.kt` | In-app update |
 | `AurumCreds.kt` | Encrypted saved login |
 | `AurumTheme.kt`, `AurumUi.kt`, `AurumSheet.kt` | Theme and shared components |
 | `NoInternetActivity.kt` | Offline screen |
 
-To rebrand, change `applicationId`, `namespace`, the package folders, the FileProvider authority in the manifest, the app name and the icons.
+To rebrand the app, change `applicationId`, `namespace`, the package folders, the FileProvider authority in the manifest, the app name, and the icons.
 
 ## 8. Web panel
 
-Pages are in `web/src/views`, routes in `web/src/router`, menu entries in `web/src/nav.ts` and API types in `web/src/api/types.ts`.
+- Pages are in `web/src/views`.
+- Routes are in `web/src/router`.
+- Menu entries are in `web/src/nav.ts`.
+- API types are in `web/src/api/types.ts`.
 
 ## 9. Adding a feature
 
 1. Add a migration in `server/database/migrations`.
-2. Write the rules in a new file in `server/app/Services`.
-3. Add a controller method and a route with the right role.
-4. Add a type, a view, a route and a menu entry in `web/src`.
-5. If the app needs it, call it from `AurumNet.kt`.
+2. Put the business rules in a new file in `server/app/Services`.
+3. Add a controller method and a route with the appropriate role restrictions.
+4. Add the required type, view, route, and menu entry in `web/src`.
+5. If the Android app needs the feature, call the endpoint from `AurumNet.kt`.
 
 ## 10. Deployment
 
 1. Build the panel with `npm run build`.
 2. Upload `server/` and run `composer install --no-dev`.
 3. Point the web root at `server/public`.
-4. Make `storage/` and `bootstrap/cache/` writable.
+4. Make `storage/` and `bootstrap/cache/` writable by the web server.
 5. Run `php artisan migrate --seed --force`.
-6. Set PHP upload limits high enough for your APK (the app limit is 100 MB).
+6. Set PHP upload limits high enough for your APK. The app limit is 100 MB.
 
-The included rewrite rules are for Apache. For Nginx, add your own rules for the front controller and `/endpoint/ping`.
+The included rewrite rules are for Apache. For Nginx, add your own rules for the Laravel front controller and `/endpoint/ping`.
 
 ## License
 
-Apache 2.0. See [LICENSE](LICENSE) and [NOTICE](NOTICE).
+Apache License 2.0. See [LICENSE](LICENSE) and [NOTICE](NOTICE).
