@@ -1,0 +1,46 @@
+Aurum
+Copyright 2026 Zenthroic and PrimeTriple4
+
+Developed by Zenthroic and PrimeTriple4.
+
+Licensed under the Apache License, Version 2.0.
+You may obtain a copy of the License at:
+
+https://www.apache.org/licenses/LICENSE-2.0
+
+Third-party software
+
+Aurum incorporates the following third-party projects. Each project
+remains the property of its respective authors and is distributed
+under its own applicable license.
+
+Android app
+Kotlin and kotlinx.coroutines     Apache License 2.0
+AndroidX and Jetpack Compose      Apache License 2.0
+Gradle Wrapper                    Apache License 2.0
+
+Web panel
+Vue, Vue Router, Pinia            MIT License
+Vite, Tailwind CSS                MIT License
+PostCSS, Autoprefixer             MIT License
+TypeScript                        Apache License 2.0
+Inter (font)                      SIL Open Font License 1.1
+JetBrains Mono (font)             SIL Open Font License 1.1
+
+Server
+Laravel Framework                 MIT License
+
+Additional indirect dependencies and their license information
+may be found in:
+
+web/package-lock.json
+server/composer.lock
+
+Trademarks
+
+Aurum, Zenthroic, and associated logos and product names are
+trademarks or product identifiers of their respective owners.
+
+This license does not grant permission to use these names, logos,
+or trademarks except as necessary for reasonable attribution
+or as otherwise permitted by their respective owners.

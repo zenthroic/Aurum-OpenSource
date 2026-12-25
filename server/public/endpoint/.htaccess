@@ -1,0 +1,10 @@
+Options -Indexes
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    # /endpoint/ping -> ping.php
+    RewriteRule ^ping/?$ ping.php [L]
+
+    # Everything else under /endpoint (login, download) goes to Laravel.
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteRule ^ /index.php [L]
+</IfModule>

@@ -1,0 +1,5 @@
+.env
+*.sql
+*.jks
+*.keystore
+local.properties
